@@ -11,7 +11,7 @@ import predictionRoutes from "./routes/predictionRoutes.js";
 import chatRoutes from "./routes/chatRoutes.js";
 import aiRoutes from "./routes/aiRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
-import pushRoutes from "./routes/push.js";
+import pushRoutes from "./routes/pushRoutes.js";
 
 import { startDemoSimulator } from "./services/simulator.js";
 import { attachWebSocket } from "./services/websocket.js";
