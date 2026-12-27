@@ -151,17 +151,9 @@ VITE_API_URL=https://krikbuzz-2c51.onrender.com
 Configure the environment variables required by your backend, such as:
 
 ```env
-PORT=5000
-
-DATABASE_URL=my_db_url
-
-JWT_SECRET=my_jwt_secret_key
-
-VAPID_PUBLIC_KEY=my_vapid_public_key
-
-VAPID_PRIVATE_KEY=my_vapid_private_key
-
-VAPID_SUBJECT=mailto:myemail
+DATABASE_URL=your_database_url
+JWT_SECRET=your_jwt_secret
+GROQ_API_KEY=your_groq_api_key
 ```
 
 ## Application Workflow
