@@ -14,13 +14,12 @@ import {
   CircleDot,
 } from "lucide-react";
 
-import api from "../services/api.js";
+import api, { WS_URL } from "../services/api.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import ChatBox from "../components/ChatBox.jsx";
 import Leaderboard from "../components/Leaderboard.jsx";
 import PredictionPanel from "../components/PredictionPanel.jsx";
 
-const WS_URL = "ws://localhost:5000/ws";
 const COMMENTARY_LIMIT = 6;
 
 function formatOvers(value) {

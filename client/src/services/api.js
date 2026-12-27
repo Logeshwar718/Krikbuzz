@@ -1,13 +1,20 @@
 import axios from "axios";
 
+export const API_BASE_URL = (
+    import.meta.env.VITE_API_URL || "http://localhost:5000"
+).replace(/\/+$/, "");
+
+// Automatically use secure WebSockets (wss) when the API is hosted on HTTPS.
+export const WS_URL = `${API_BASE_URL.replace(/^http/i, "ws")}/ws`;
+
 const api = axios.create({
-    baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000",
+    baseURL: API_BASE_URL,
     headers: {
         "Content-Type": "application/json"
     }
 });
 
-// Automatically attach JWT to protected requests
+// Automatically attach JWT to protected requests.
 api.interceptors.request.use((config) => {
     const token = localStorage.getItem("krikbuzz_token");
 
@@ -18,7 +25,7 @@ api.interceptors.request.use((config) => {
     return config;
 });
 
-// Push notification API helpers
+// Push notification API helpers.
 export async function getPushPublicKey() {
     const response = await api.get("/api/push/public-key");
     return response.data.publicKey;

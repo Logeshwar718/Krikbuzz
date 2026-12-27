@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   MessageCircle,
@@ -14,9 +13,7 @@ import {
   CircleHelp,
 } from "lucide-react";
 
-import api from "../services/api.js";
-
-const WS_URL = "ws://localhost:5000/ws";
+import api, { WS_URL } from "../services/api.js";
 
 const EMOJIS = ["😀", "😂", "🔥", "👏", "❤️", "🏏", "💛", "😮", "🙌", "💯"];
 
