@@ -1,77 +1,67 @@
 
-import { useEffect, useState } from "react";
-import { Activity, CheckCircle, XCircle, LoaderCircle } from "lucide-react";
-import api from "./services/api";
+import { Navigate, Route, Routes } from "react-router-dom";
+
+import Login from "./pages/Login.jsx";
+import Signup from "./pages/Signup.jsx";
+import Dashboard from "./pages/Dashboard.jsx";
+
+import { useAuth } from "./context/AuthContext.jsx";
+
+function ProtectedRoute({ children }) {
+    const { user } = useAuth();
+
+    if (!user) {
+        return <Navigate to="/login" replace />;
+    }
+
+    return children;
+}
 
 function App() {
-    const [status, setStatus] = useState("checking");
-
-    useEffect(() => {
-        const checkBackend = async () => {
-            try {
-                const response = await api.get("/api/health");
-
-                if (response.data.status === "ok") {
-                    setStatus("connected");
-                } else {
-                    setStatus("error");
-                }
-            } catch (error) {
-                console.error("Backend connection failed:", error);
-                setStatus("error");
-            }
-        };
-
-        checkBackend();
-    }, []);
+    const { user } = useAuth();
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-slate-950 text-white">
-            <div className="text-center">
+        <Routes>
 
-                <Activity
-                    size={48}
-                    className="mx-auto mb-5 text-green-400"
-                />
+            <Route
+                path="/"
+                element={
+                    <Navigate
+                        to={user ? "/dashboard" : "/login"}
+                        replace
+                    />
+                }
+            />
 
-                <h1 className="text-5xl font-bold tracking-wider text-green-400">
-                    KRIKBUZZ LIVE
-                </h1>
+            <Route
+                path="/login"
+                element={
+                    user ? <Navigate to="/dashboard" replace /> : <Login />
+                }
+            />
 
-                <p className="mt-4 text-slate-400">
-                    Your real-time cricket experience starts here.
-                </p>
+            <Route
+                path="/signup"
+                element={
+                    user ? <Navigate to="/dashboard" replace /> : <Signup />
+                }
+            />
 
-                <div className="mt-7 inline-flex items-center gap-2 rounded-full bg-slate-800 px-5 py-3">
+            <Route
+                path="/dashboard"
+                element={
+                    <ProtectedRoute>
+                        <Dashboard />
+                    </ProtectedRoute>
+                }
+            />
 
-                    {status === "checking" && (
-                        <>
-                            <LoaderCircle className="animate-spin text-yellow-400" size={18} />
-                            <span>Checking backend...</span>
-                        </>
-                    )}
+            <Route
+                path="*"
+                element={<Navigate to="/" replace />}
+            />
 
-                    {status === "connected" && (
-                        <>
-                            <CheckCircle className="text-green-400" size={18} />
-                            <span className="text-green-400">
-                                Backend Connected
-                            </span>
-                        </>
-                    )}
-
-                    {status === "error" && (
-                        <>
-                            <XCircle className="text-red-400" size={18} />
-                            <span className="text-red-400">
-                                Backend Connection Failed
-                            </span>
-                        </>
-                    )}
-
-                </div>
-            </div>
-        </div>
+        </Routes>
     );
 }
 

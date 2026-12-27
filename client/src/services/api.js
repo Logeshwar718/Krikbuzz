@@ -7,4 +7,15 @@ const api = axios.create({
     }
 });
 
+// Automatically attach JWT to protected requests
+api.interceptors.request.use((config) => {
+    const token = localStorage.getItem("krikbuzz_token");
+
+    if (token) {
+        config.headers.Authorization = `Bearer ${token}`;
+    }
+
+    return config;
+});
+
 export default api;
