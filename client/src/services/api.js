@@ -18,4 +18,26 @@ api.interceptors.request.use((config) => {
     return config;
 });
 
+// Push notification API helpers
+export async function getPushPublicKey() {
+    const response = await api.get("/api/push/public-key");
+    return response.data.publicKey;
+}
+
+export async function savePushSubscription(subscription) {
+    const response = await api.post("/api/push/subscribe", {
+        subscription
+    });
+
+    return response.data;
+}
+
+export async function removePushSubscription(endpoint) {
+    const response = await api.post("/api/push/unsubscribe", {
+        endpoint
+    });
+
+    return response.data;
+}
+
 export default api;

@@ -10,6 +10,8 @@ import {
   WifiOff,
   LoaderCircle,
   RefreshCw,
+  Bot,
+  CircleHelp,
 } from "lucide-react";
 
 import api from "../services/api.js";
@@ -17,6 +19,13 @@ import api from "../services/api.js";
 const WS_URL = "ws://localhost:5000/ws";
 
 const EMOJIS = ["😀", "😂", "🔥", "👏", "❤️", "🏏", "💛", "😮", "🙌", "💯"];
+
+const SUGGESTED_QUESTIONS = [
+  "Who is currently batting?",
+  "What happened in the last over?",
+  "How is the match progressing?",
+  "Who is performing better?",
+];
 
 function getInitial(name) {
   return (name || "F").trim().charAt(0).toUpperCase();
@@ -64,6 +73,11 @@ export default function ChatBox({ matchId = "demo" }) {
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState("");
 
+  const [askQuestion, setAskQuestion] = useState("");
+  const [askAnswer, setAskAnswer] = useState("");
+  const [asking, setAsking] = useState(false);
+  const [askError, setAskError] = useState("");
+
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
   const socketRef = useRef(null);
@@ -84,7 +98,7 @@ export default function ChatBox({ matchId = "demo" }) {
     });
   }, []);
 
-  // Load previous messages.
+  // Load previous chat messages.
   useEffect(() => {
     let cancelled = false;
 
@@ -102,7 +116,7 @@ export default function ChatBox({ matchId = "demo" }) {
         if (!cancelled) {
           setError(
             err.response?.data?.message ||
-            "Unable to load chat messages."
+              "Unable to load chat messages."
           );
         }
       } finally {
@@ -203,7 +217,7 @@ export default function ChatBox({ matchId = "demo" }) {
     };
   }, [matchId, addMessage]);
 
-  // Auto-scroll when new messages arrive.
+  // Auto-scroll chat messages.
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({
       behavior: "smooth",
@@ -211,7 +225,7 @@ export default function ChatBox({ matchId = "demo" }) {
     });
   }, [messages, activeTab]);
 
-  // Fetch AI commentary only when the user opens AI Insights.
+  // Fetch AI commentary.
   async function loadAIInsights() {
     if (aiLoading) return;
 
@@ -227,10 +241,46 @@ export default function ChatBox({ matchId = "demo" }) {
     } catch (err) {
       setAiError(
         err.response?.data?.message ||
-        "Unable to generate AI insights."
+          "Unable to generate AI insights."
       );
     } finally {
       setAiLoading(false);
+    }
+  }
+
+  // Ask a question about the current match.
+  async function handleAskMatch(event) {
+    event.preventDefault();
+
+    const question = askQuestion.trim();
+
+    if (!question || asking) return;
+
+    if (question.length > 500) {
+      setAskError("Question cannot exceed 500 characters.");
+      return;
+    }
+
+    setAsking(true);
+    setAskError("");
+    setAskAnswer("");
+
+    try {
+      const response = await api.post(
+        `/api/matches/${matchId}/ask`,
+        { question }
+      );
+
+      setAskAnswer(
+        response.data.answer || "No answer was returned."
+      );
+    } catch (err) {
+      setAskError(
+        err.response?.data?.message ||
+          "Unable to answer your question. Please try again."
+      );
+    } finally {
+      setAsking(false);
     }
   }
 
@@ -274,7 +324,7 @@ export default function ChatBox({ matchId = "demo" }) {
     } catch (err) {
       setError(
         err.response?.data?.message ||
-        "Unable to send your message."
+          "Unable to send your message."
       );
     } finally {
       setSending(false);
@@ -286,6 +336,12 @@ export default function ChatBox({ matchId = "demo" }) {
     setText((previous) => `${previous}${emoji}`);
     inputRef.current?.focus();
     setShowEmojis(false);
+  }
+
+  function useSuggestedQuestion(question) {
+    setAskQuestion(question);
+    setAskAnswer("");
+    setAskError("");
   }
 
   return (
@@ -447,7 +503,6 @@ export default function ChatBox({ matchId = "demo" }) {
             <div ref={messagesEndRef} />
           </div>
 
-          {/* Error */}
           {error && (
             <div
               role="alert"
@@ -536,7 +591,9 @@ export default function ChatBox({ matchId = "demo" }) {
 
       {/* AI Insights Tab */}
       {activeTab === "insights" && (
-        <div className="flex-1 overflow-y-auto p-5">
+        <div className="flex-1 space-y-5 overflow-y-auto p-5">
+
+          {/* AI Commentary */}
           <div className="rounded-2xl border border-green-500/20 bg-gradient-to-br from-green-500/10 to-slate-900 p-5">
             <div className="mb-4 flex items-center gap-3">
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-green-500/15">
@@ -586,8 +643,118 @@ export default function ChatBox({ matchId = "demo" }) {
             </button>
           </div>
 
-          <p className="mt-4 text-xs leading-relaxed text-slate-500">
-            AI commentary is generated from the match information currently available in Krikbuzz Live.
+          {/* Ask the Match */}
+          <div className="rounded-2xl border border-violet-500/20 bg-gradient-to-br from-violet-500/10 to-slate-900 p-5">
+            <div className="mb-4 flex items-center gap-3">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-500/15">
+                <Bot className="text-violet-400" size={23} />
+              </div>
+
+              <div>
+                <h3 className="font-bold text-white">
+                  Ask the Match
+                </h3>
+
+                <p className="text-xs text-slate-400">
+                  Ask questions about live match data
+                </p>
+              </div>
+            </div>
+
+            <form onSubmit={handleAskMatch}>
+              <label
+                htmlFor="match-question"
+                className="mb-2 block text-sm font-medium text-slate-300"
+              >
+                Your question
+              </label>
+
+              <textarea
+                id="match-question"
+                value={askQuestion}
+                onChange={(event) => setAskQuestion(event.target.value)}
+                placeholder="Ask anything about this match..."
+                maxLength={500}
+                rows={3}
+                disabled={asking}
+                className="w-full resize-none rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-violet-500"
+              />
+
+              <div className="mt-2 flex items-center justify-between">
+                <span className="text-xs text-slate-500">
+                  {askQuestion.length}/500
+                </span>
+
+                <button
+                  type="submit"
+                  disabled={asking || !askQuestion.trim()}
+                  className="flex items-center gap-2 rounded-lg bg-violet-500 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-violet-400 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {asking ? (
+                    <>
+                      <LoaderCircle className="animate-spin" size={16} />
+                      Thinking...
+                    </>
+                  ) : (
+                    <>
+                      <Send size={16} />
+                      Ask AI
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+
+            {/* Suggested questions */}
+            <div className="mt-5">
+              <p className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <CircleHelp size={14} />
+                Try asking
+              </p>
+
+              <div className="flex flex-wrap gap-2">
+                {SUGGESTED_QUESTIONS.map((question) => (
+                  <button
+                    key={question}
+                    type="button"
+                    disabled={asking}
+                    onClick={() => useSuggestedQuestion(question)}
+                    className="rounded-full border border-slate-700 bg-slate-800/80 px-3 py-2 text-left text-xs text-slate-300 transition hover:border-violet-500/50 hover:bg-violet-500/10 hover:text-white disabled:opacity-50"
+                  >
+                    {question}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* AI Answer */}
+            {askError && (
+              <div
+                role="alert"
+                className="mt-4 rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-300"
+              >
+                {askError}
+              </div>
+            )}
+
+            {askAnswer && (
+              <div className="mt-5 rounded-xl border border-violet-500/20 bg-slate-950/60 p-4">
+                <div className="mb-3 flex items-center gap-2">
+                  <Bot size={18} className="text-violet-400" />
+                  <span className="text-sm font-bold text-violet-300">
+                    AI Match Assistant
+                  </span>
+                </div>
+
+                <p className="whitespace-pre-wrap text-sm leading-7 text-slate-200">
+                  {askAnswer}
+                </p>
+              </div>
+            )}
+          </div>
+
+          <p className="text-xs leading-relaxed text-slate-500">
+            AI responses are generated using the match information currently available in Krikbuzz Live. Answers may be limited by the available match data.
           </p>
         </div>
       )}
@@ -615,19 +782,23 @@ export default function ChatBox({ matchId = "demo" }) {
             {[
               {
                 title: "Respect everyone",
-                description: "Treat other cricket fans with respect, even when opinions differ.",
+                description:
+                  "Treat other cricket fans with respect, even when opinions differ.",
               },
               {
                 title: "Keep it cricket-related",
-                description: "Share match reactions, predictions and cricket discussions.",
+                description:
+                  "Share match reactions, predictions and cricket discussions.",
               },
               {
                 title: "Avoid abusive content",
-                description: "Threats, harassment and hate speech are not allowed.",
+                description:
+                  "Threats, harassment and hate speech are not allowed.",
               },
               {
                 title: "No spam",
-                description: "Avoid repeated messages and irrelevant promotions.",
+                description:
+                  "Avoid repeated messages and irrelevant promotions.",
               },
             ].map((rule, index) => (
               <div

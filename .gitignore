@@ -1,20 +1,29 @@
 # Dependencies
 node_modules/
 client/node_modules/
+server/node_modules/
 
-# Environment variables
+# Environment variables and secrets
 .env
 .env.*
-
-# Keep example environment file
 !.env.example
+client/.env
+client/.env.*
+!client/.env.example
+server/.env
+server/.env.*
+!server/.env.example
 
 # Build files
 client/dist/
+server/dist/
 
 # Logs
 *.log
+npm-debug.log*
 
-# OS files
+# IDE and OS
+.vscode/
+.idea/
 .DS_Store
 Thumbs.db
